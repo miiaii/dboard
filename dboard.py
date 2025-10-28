@@ -17,16 +17,21 @@ st.subheader("Tilastolliset tunnusluvut kaikista lainauksista")
 # Kaikki lainauskerrat
 kaikki_lainaukset = df["Lainauskerrat"].dropna()
 if not kaikki_lainaukset.empty:
-        kaikki_stats = {
-            "Yhteensä": kaikki_lainaukset.sum(),
-            "Minimi": kaikki_lainaukset.min(),
-            "Maksimi": kaikki_lainaukset.max(),
-            "Keskiarvo": kaikki_lainaukset.mean(),
-            "Mediaani": kaikki_lainaukset.median(),
-            "Moodi": kaikki_lainaukset.mode().iloc[0] if not kaikki_lainaukset.mode().empty else "-",
-        }
+    # Minimi ja maksimi indeksien avulla
+    min_idx = kaikki_lainaukset.idxmin()
+    max_idx = kaikki_lainaukset.idxmax()
 
-st.table(pd.DataFrame(kaikki_stats, index=["Lainaukset"]).T)
+    kaikki_stats = {
+        "Yhteensä": f"{kaikki_lainaukset.sum():.2f}",
+        "Minimi": f"{kaikki_lainaukset[min_idx]:.2f} ({df.loc[min_idx, 'Kirjan nimi']})",
+        "Maksimi": f"{kaikki_lainaukset[max_idx]:.2f} ({df.loc[max_idx, 'Kirjan nimi']})",
+        "Keskiarvo": f"{kaikki_lainaukset.mean():.2f}",
+        "Mediaani": f"{kaikki_lainaukset.median():.2f}",
+        "Moodi": f"{kaikki_lainaukset.mode().iloc[0]:.2f}" if not kaikki_lainaukset.mode().empty else "-",
+    }
+
+    st.table(pd.DataFrame(kaikki_stats, index=["Lainauskerrat"]).T)
+
 
 # --- VUOSISUODATIN ---
 st.subheader("Valitse tarkasteltava Vuosi")
@@ -118,7 +123,7 @@ if not df_Tekijä_unique.empty:
     lainaukset = df_Tekijä_unique["Lainauskerrat"].tolist()
     labels = df_Tekijä_unique["Kirjan nimi"].tolist()
 
-    fig, ax = plt.subplots(figsize=(3,3))
+    fig, ax = plt.subplots()
 
     if len(lainaukset) == 1:
         # Jos vain yksi kirja → piirretään täysi ympyrä; ilman tätä ei tule ympyrää jos vain yksi tuloksena
@@ -136,7 +141,7 @@ else:
 
 
 # TILASTOLLISET TUNNUSLUVUT
-st.subheader("Tilastolliset valitun kirjailijan teosten lainauksista")
+st.subheader("Tilastolliset tunnusluvut valitun kirjailijan teosten lainauksista")
 if not df_Tekijä_unique.empty:
         tekija_lainaukset = df_Tekijä_unique["Lainauskerrat"].dropna()
         muut_lainaukset = df[~df["Tekijä_normalisoitu"].isin([valittu_Tekijä_norm])]["Lainauskerrat"].dropna()
@@ -161,7 +166,7 @@ if not df_Tekijä_unique.empty:
             "Muut": muut_stats
         })
 
-        st.markdown(f"**Tilastolliset tunnusluvut: _{valittu_Tekijä_norm}_ vs. muut tekijät**")
+        st.markdown(f"** _{valittu_Tekijä_norm}_ vs. muut tekijät**")
         st.table(df_stats)
 
 vertaus = tekija_lainaukset.mean() - muut_lainaukset.mean()
